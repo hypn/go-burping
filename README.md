@@ -2,13 +2,13 @@
 
 A Python script for patching Go binaries, to bypass SSL cert verification and facilitate HTTPS traffic proxying and interception.
 
-The code comes from ["How to Bypass Golang SSL Verification" by Michael Pasternak](https://www.cyberark.com/resources/all-blog-posts/how-to-bypass-golang-ssl-verification) on the CyberArk blog, and has been updated and bytes for Go > 21 added.
+The code comes from ["How to Bypass Golang SSL Verification" by Michael Pasternak](https://www.cyberark.com/resources/all-blog-posts/how-to-bypass-golang-ssl-verification) on the CyberArk blog, and has been updated with byte signatures added for Go 1.6 through 1.28.
 
 ## Basic Usage:
 
 **NOTE: This will modify your file, it's recommended to make a backup or copy of it first**
 
-Download or git clone the python script in this repo and run it with Python3, using `-f` to specify your Go binary to be patched. Eg:
+Download or git clone the Python script in this repo and run it with Python 3, using `-f` to specify the Go binary to patch. Eg:
 
 ```
 python goburping.py -f test-bin
@@ -69,7 +69,24 @@ options:
   -u, --unpatch         Attempt to undo patching and restore original bytes
 ```
 
-## Other:
+## Adding support for a new Go version
 
-A blog post should follow in the near future, on [https://hypn.za.net/](https://hypn.za.net/), about using "[mise](https://mise.jdx.dev/lang/go.html)" to compile code with multiple versions of Go and using Ghidra to find these bytes for new Go versions. See the [test-app](test-app) directory for example app provided by CyberArk to help with this.
+The patch is a single-byte flip (`0F 85` → `0F 84`) in Go's `crypto/tls` certificate check, so each Go release needs its own byte signature in `supported_versions_to_bytes`. 
 
+The `signature-finder/find.sh` script works these out automatically: for a given version it builds a vanilla and a TLS-patched Go toolchain from source, compiles the [test-app](test-app) with each, diffs the two binaries, and prints the ready-to-paste `goburping.py` line.
+
+```
+./signature-finder/find.sh 1.28
+...
+[*] Done. Add to supported_versions_to_bytes in goburping.py:
+    "28": [[b"\x00\x00\x0f\x85\x34\x01\x00\x00", b"\x00\x00\x0f\x84\x34\x01\x00\x00"]],
+```
+
+It accepts a released version (`1.27.1`), a bare `major.minor` (`1.28`, resolved to the latest matching release tag or, for an unreleased series, the release branch), or a release candidate (`1.28rc1`). Copy the printed line into `supported_versions_to_bytes` and you're done.
+
+It needs `git`, `gcc`, `curl`, `python3` and `binutils` on the host, or use the bundled Dockerfile for an isolated build environment:
+
+```
+docker build -t go-burp-build signature-finder
+docker run --rm -v "$PWD/test-app:/test-app" -v "$PWD/out:/out" go-burp-build 1.28 /test-app /out
+```
