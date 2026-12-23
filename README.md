@@ -2,7 +2,7 @@
 
 A Python script for patching Go binaries, to bypass SSL cert verification and facilitate HTTPS traffic proxying and interception.
 
-The code comes from ["How to Bypass Golang SSL Verification" by Michael Pasternak](https://www.cyberark.com/resources/all-blog-posts/how-to-bypass-golang-ssl-verification) on the CyberArk blog, and has been updated with byte signatures added for Go 1.6 through 1.28.
+The code comes from ["How to Bypass Golang SSL Verification" by Michael Pasternak](https://unit42.paloaltonetworks.com/how-to-bypass-golang-ssl-verification/) on the CyberArk (now Palo Alto Networks) blog, and has been updated with byte signatures added for Go 1.6 through 1.27+.
 
 ## Basic Usage:
 
